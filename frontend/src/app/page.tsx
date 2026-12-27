@@ -59,7 +59,7 @@ export default function HomePage() {
 
   const persistChats = useCallback((next: Record<string, ChatMessage[]>) => {
     try {
-      window.localStorage.setItem("podstudy_chats_v1", JSON.stringify(next));
+      window.localStorage.setItem("ytify_chats_v1", JSON.stringify(next));
     } catch {
       // Ignore storage quota issues
     }
@@ -78,7 +78,7 @@ export default function HomePage() {
   useEffect(() => {
     let cancelled = false;
     try {
-      const saved = window.localStorage.getItem("podstudy_chats_v1");
+      const saved = window.localStorage.getItem("ytify_chats_v1");
       if (saved) {
         const parsed = JSON.parse(saved) as Record<string, ChatMessage[]>;
         if (parsed && typeof parsed === "object") {

@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "PodStudy — YouTube RAG Study & Podcast Assistant",
+  title: "YTify — YouTube RAG Study & Podcast Assistant",
   description:
     "Search YouTube, extract English & Hindi/Hinglish transcripts, generate study notes, and chat with clickable timestamp citations.",
 };

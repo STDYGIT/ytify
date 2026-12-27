@@ -1,4 +1,4 @@
-# PodStudy — YouTube RAG Study & Podcast Assistant
+# YTify — YouTube RAG Study & Podcast Assistant
 
 A full-stack AI study assistant built with **Next.js 16 (TypeScript, Tailwind CSS v4)** and **Python FastAPI + ChromaDB + Gemini Interactions API**. Search YouTube with live autocomplete, paste any video or playlist URL, extract English and Hindi/Hinglish transcripts, generate timestamped study notes, and ask questions across 5 study modes with clickable `[MM:SS]` citations that jump the embedded YouTube player straight to the cited second.
 
@@ -68,17 +68,18 @@ Copy your deployed backend URL (e.g., `https://podstudy-api.fly.dev`).
 > **Tip:** To enable fallback keys later, pass `GEMINI_API_KEY_2=...` up to `_5` via `fly secrets set`.
 > **Note on cloud IPs:** The 3 bundled videos in `backend/demo_seed/` hydrate into ChromaDB automatically on startup so recruiters always get an instant working demo.
 
-### Step 3: Deploy Frontend on Vercel
+### Step 3: Deploy Frontend on Netlify
 
-1. Go to [vercel.com](https://vercel.com) → **Add New Project** → import the same GitHub repo.
-2. Set **Root Directory** to `frontend`.
-3. Add Environment Variable:
-   - `NEXT_PUBLIC_API_URL` = `https://<your-fly-app>.fly.dev`
-4. Deploy! Then update `CORS_ORIGINS` on Fly.io with your final Vercel domain (`fly secrets set CORS_ORIGINS="https://<your-vercel-app>.vercel.app"`).
+[`netlify.toml`](netlify.toml) is already configured (`base = "frontend"`, `@netlify/plugin-nextjs`).
+
+1. Go to [app.netlify.com](https://app.netlify.com) → **Add new site → Import an existing project** → select the `ytify` GitHub repo.
+2. Add **1 Environment Variable**:
+   - `NEXT_PUBLIC_API_URL` = `https://podstudy-api.fly.dev`
+3. Deploy! (Backend CORS already allows `*.netlify.app`.)
 
 ## Resume Bullet Points (Ready to Copy)
 
-- Built **PodStudy**, a full-stack YouTube RAG study assistant (**Next.js, TypeScript, Tailwind CSS, FastAPI, ChromaDB, Gemini API**) featuring live YouTube autocomplete, cross-lingual **English/Hindi/Hinglish** transcript indexing, and clickable `[MM:SS]` player citations.
+- Built **YTify**, a full-stack YouTube RAG study assistant (**Next.js, TypeScript, Tailwind CSS, FastAPI, ChromaDB, Gemini API**) featuring live YouTube autocomplete, cross-lingual **English/Hindi/Hinglish** transcript indexing, and clickable `[MM:SS]` player citations.
 - Engineered a **5-key Gemini API failover pool** with round-robin balancing and automatic `429`/error cooldowns plus hybrid vector + lexical ChromaDB retrieval across 45-second overlapping transcript windows (**~4–7s** query latency).
 - Implemented **5 study modes** (*Concise, Deep Dive, Action Plan, Quiz Me, ELI5*), auto-generated chaptered notes with Markdown export, persistent per-video chat threads, and Dockerized startup seed hydration for zero-downtime cloud demos.
 

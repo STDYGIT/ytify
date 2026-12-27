@@ -62,7 +62,7 @@ interface ChatPanelProps {
 }
 
 function chatToMarkdown(videoTitle: string, messages: ChatMessage[]): string {
-  const lines = [`# PodStudy Q&A: ${videoTitle}`, ""];
+  const lines = [`# YTify Q&A: ${videoTitle}`, ""];
   for (const m of messages) {
     lines.push(m.role === "user" ? `### Q: ${m.content}` : m.content, "");
   }

@@ -124,7 +124,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o for o in settings.cors_origin_list if "*" not in o],
-    allow_origin_regex=r"https://.*\.(vercel\.app|fly\.dev)",
+    allow_origin_regex=r"https://.*\.(vercel\.app|netlify\.app|fly\.dev)",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

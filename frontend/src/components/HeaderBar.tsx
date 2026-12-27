@@ -58,7 +58,7 @@ export function HeaderBar({
             <Sparkles className="h-4 w-4" />
           </div>
           <span className="hidden sm:block text-sm font-semibold tracking-tight text-zinc-100 group-hover:text-white">
-            PodStudy
+            YTify
           </span>
         </button>
 
