@@ -1,0 +1,32 @@
+# Fly.io configuration for PodStudy FastAPI backend
+app = "podstudy-api"
+primary_region = "sin"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  CHROMA_DIR = "/app/data/chroma"
+  CHUNK_SECONDS = "45"
+  CHUNK_OVERLAP_SECONDS = "10"
+  GEMINI_MODEL = "gemini-3.5-flash-lite"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ["app"]
+
+  [[http_service.checks]]
+    grace_period = "20s"
+    interval = "30s"
+    method = "GET"
+    timeout = "5s"
+    path = "/api/health"
+
+[[vm]]
+  memory = "1gb"
+  cpu_kind = "shared"
+  cpus = 1
