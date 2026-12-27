@@ -14,6 +14,10 @@ class Settings(BaseSettings):
     )
 
     youtube_api_key: str = ""
+    # Optional proxy for youtube-transcript-api on cloud datacenter IPs (e.g. Fly.io / Render)
+    youtube_proxy_url: str = ""
+    webshare_proxy_username: str = ""
+    webshare_proxy_password: str = ""
     # Up to 5 Gemini API keys (or comma-separated GEMINI_API_KEYS) for automatic fallback & rotation
     gemini_api_key: str = ""
     gemini_api_key_2: str = ""

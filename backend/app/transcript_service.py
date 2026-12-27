@@ -4,6 +4,7 @@ from typing import Any
 from youtube_transcript_api import YouTubeTranscriptApi
 from youtube_transcript_api import _errors as yta_errors
 
+from app.config import settings
 from app.error_handlers import AppError
 from app.models import LanguageTrack, TranscriptChunk, TranscriptSegment
 
@@ -30,11 +31,34 @@ def _clean_caption_text(raw: str) -> str:
     return WHITESPACE_RE.sub(" ", text).strip()
 
 
+def _build_proxy_config() -> Any:
+    ws_user = settings.webshare_proxy_username.strip()
+    ws_pass = settings.webshare_proxy_password.strip()
+    if ws_user and ws_pass:
+        try:
+            from youtube_transcript_api.proxies import WebshareProxyConfig
+
+            return WebshareProxyConfig(proxy_username=ws_user, proxy_password=ws_pass)
+        except Exception:
+            pass
+
+    proxy_url = settings.youtube_proxy_url.strip()
+    if proxy_url:
+        try:
+            from youtube_transcript_api.proxies import GenericProxyConfig
+
+            return GenericProxyConfig(http_url=proxy_url, https_url=proxy_url)
+        except Exception:
+            pass
+    return None
+
+
 def _list_transcripts_compat(video_id: str) -> Any:
     """Support both youtube-transcript-api v1.x (instance API) and v0.x (class API)."""
     if hasattr(YouTubeTranscriptApi, "list_transcripts"):
         return YouTubeTranscriptApi.list_transcripts(video_id)
-    api = YouTubeTranscriptApi()
+    proxy_config = _build_proxy_config()
+    api = YouTubeTranscriptApi(proxy_config=proxy_config) if proxy_config else YouTubeTranscriptApi()
     return api.list(video_id)
 
 
@@ -279,3 +303,115 @@ def chunk_transcript(
         w_start += step
 
     return chunks
+
+
+SRT_TIME_RE = re.compile(
+    r"(\d{1,2}):(\d{2}):(\d{2})[,.](\d{1,3})\s*-->\s*(\d{1,2}):(\d{2}):(\d{2})[,.](\d{1,3})"
+)
+VTT_SHORT_TIME_RE = re.compile(
+    r"(\d{1,2}):(\d{2})\.(\d{1,3})\s*-->\s*(\d{1,2}):(\d{2})\.(\d{1,3})"
+)
+PLAIN_TS_RE = re.compile(r"^(?:\[)?(\d{1,2}:\d{2}(?::\d{2})?)(?:\])?(?:\s+[-–—:]?\s*(.*))?$")
+
+
+def _hms_to_sec(h: str, m: str, s: str) -> float:
+    return float(int(h) * 3600 + int(m) * 60 + int(s))
+
+
+def _label_to_sec(label: str) -> float:
+    parts = [int(p) for p in label.split(":")]
+    if len(parts) == 3:
+        return float(parts[0] * 3600 + parts[1] * 60 + parts[2])
+    return float(parts[0] * 60 + parts[1])
+
+
+def parse_manual_transcript(raw_text: str) -> list[TranscriptSegment]:
+    """Parse pasted SRT, WebVTT, YouTube timestamped transcript, or plain text into timed segments."""
+    text = raw_text.replace("\r\n", "\n").replace("\r", "\n").strip()
+    if not text:
+        raise AppError("EMPTY_TRANSCRIPT", "Please paste transcript text before indexing.", 400)
+
+    lines = text.splitlines()
+    segments: list[TranscriptSegment] = []
+
+    # 1. Try SRT / WebVTT cue blocks
+    i = 0
+    while i < len(lines):
+        line = lines[i].strip()
+        m_full = SRT_TIME_RE.search(line)
+        m_short = VTT_SHORT_TIME_RE.search(line) if not m_full else None
+        if m_full or m_short:
+            if m_full:
+                start = _hms_to_sec(m_full.group(1), m_full.group(2), m_full.group(3))
+                end = _hms_to_sec(m_full.group(5), m_full.group(6), m_full.group(7))
+            else:
+                assert m_short is not None
+                start = float(int(m_short.group(1)) * 60 + int(m_short.group(2)))
+                end = float(int(m_short.group(4)) * 60 + int(m_short.group(5)))
+            cue_lines: list[str] = []
+            i += 1
+            while i < len(lines) and lines[i].strip():
+                cue_lines.append(lines[i].strip())
+                i += 1
+            cue_text = _clean_caption_text(" ".join(cue_lines))
+            if cue_text:
+                segments.append(
+                    TranscriptSegment(
+                        text=cue_text,
+                        start_seconds=round(start, 2),
+                        duration_seconds=round(max(1.0, end - start), 2),
+                    )
+                )
+        i += 1
+
+    if segments:
+        segments.sort(key=lambda s: s.start_seconds)
+        return segments
+
+    # 2. Try YouTube copied transcript ("0:15\ntext" or "[0:15] text")
+    pending_ts: float | None = None
+    for raw_line in lines:
+        line = raw_line.strip()
+        if not line:
+            continue
+        m = PLAIN_TS_RE.match(line)
+        if m:
+            ts_val = _label_to_sec(m.group(1))
+            rest = _clean_caption_text(m.group(2) or "")
+            if rest:
+                segments.append(TranscriptSegment(text=rest, start_seconds=ts_val, duration_seconds=5.0))
+                pending_ts = None
+            else:
+                pending_ts = ts_val
+        elif pending_ts is not None:
+            cleaned = _clean_caption_text(line)
+            if cleaned:
+                segments.append(TranscriptSegment(text=cleaned, start_seconds=pending_ts, duration_seconds=5.0))
+            pending_ts = None
+
+    if len(segments) >= 2:
+        segments.sort(key=lambda s: s.start_seconds)
+        for idx in range(len(segments) - 1):
+            gap = max(1.0, segments[idx + 1].start_seconds - segments[idx].start_seconds)
+            segments[idx].duration_seconds = round(min(gap, 45.0), 2)
+        return segments
+
+    # 3. Fallback: plain text paced at ~150 words/minute
+    words = WHITESPACE_RE.sub(" ", text).strip().split(" ")
+    if len(words) < 5:
+        raise AppError("EMPTY_TRANSCRIPT", "Please paste at least a short paragraph of transcript text.", 400)
+    chunk_size = 35
+    plain_segments: list[TranscriptSegment] = []
+    current_sec = 0.0
+    for idx in range(0, len(words), chunk_size):
+        slice_words = words[idx : idx + chunk_size]
+        dur = round(max(4.0, len(slice_words) / 2.5), 2)
+        plain_segments.append(
+            TranscriptSegment(
+                text=" ".join(slice_words),
+                start_seconds=round(current_sec, 2),
+                duration_seconds=dur,
+            )
+        )
+        current_sec += dur
+    return plain_segments

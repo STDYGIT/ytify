@@ -58,7 +58,7 @@ export default function HomePage() {
   const [isChatLoading, setIsChatLoading] = useState(false);
   const [lastQuestion, setLastQuestion] = useState<string>("");
 
-  const [error, setError] = useState<{ code?: string; message: string } | null>(null);
+  const [error, setError] = useState<{ code?: string; message: string; target?: string } | null>(null);
 
   const persistChats = useCallback((next: Record<string, ChatMessage[]>) => {
     try {
@@ -139,9 +139,9 @@ export default function HomePage() {
         await refreshMeta();
       } catch (err) {
         if (err instanceof ApiError) {
-          setError({ code: err.code, message: err.message });
+          setError({ code: err.code, message: err.message, target: urlOrId });
         } else {
-          setError({ message: "Failed to index video transcript." });
+          setError({ message: "Failed to index video transcript.", target: urlOrId });
         }
       } finally {
         setIsIndexing(false);
@@ -296,6 +296,36 @@ export default function HomePage() {
     [activeVideo, messagesByVideo, studyMode, persistChats, refreshMeta]
   );
 
+  const handleManualTranscript = useCallback(
+    async (transcriptText: string) => {
+      const target = error?.target || query.trim();
+      if (!target) return;
+      setIsIndexing(true);
+      setIndexingLabel("pasted transcript");
+      try {
+        const res = await api.indexManualTranscript(target, transcriptText);
+        setActiveVideo(res);
+        setError(null);
+        setCurrentTime(0);
+        setSeekRequest(null);
+        setLeftTab("notes");
+        setMobilePane("notes");
+        setQuery(res.video.url || `https://www.youtube.com/watch?v=${res.video.video_id}`);
+        await refreshMeta();
+      } catch (err) {
+        if (err instanceof ApiError) {
+          setError({ code: err.code, message: err.message, target });
+        } else {
+          setError({ message: "Failed to index pasted transcript.", target });
+        }
+      } finally {
+        setIsIndexing(false);
+        setIndexingLabel(undefined);
+      }
+    },
+    [error, query, refreshMeta]
+  );
+
   const currentMessages = activeVideo ? messagesByVideo[activeVideo.video.video_id] || [] : [];
 
   return (
@@ -320,11 +350,18 @@ export default function HomePage() {
       />
 
       {error && (
-        <div className="mx-auto w-full max-w-[1600px] px-4 pt-4">
+        <div className="mx-auto w-full max-w-[1600px] px-3 pt-3 sm:px-4 sm:pt-4">
           <ErrorBanner
             code={error.code}
             message={error.message}
             onDismiss={() => setError(null)}
+            onRetry={
+              error.target
+                ? () => indexVideoByIdOrUrl(error.target!)
+                : undefined
+            }
+            onSubmitManualTranscript={error.target ? handleManualTranscript : undefined}
+            isSubmittingManual={isIndexing}
           />
         </div>
       )}

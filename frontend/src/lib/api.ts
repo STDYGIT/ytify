@@ -97,6 +97,16 @@ export const api = {
       }),
     }),
 
+  indexManualTranscript: (urlOrId: string, transcriptText: string, languageName = "Manual / Pasted") =>
+    request<IndexVideoResponse>("/api/videos/index-manual", {
+      method: "POST",
+      body: JSON.stringify({
+        url_or_id: urlOrId,
+        transcript_text: transcriptText,
+        language_name: languageName,
+      }),
+    }),
+
   chat: (
     videoId: string,
     question: string,

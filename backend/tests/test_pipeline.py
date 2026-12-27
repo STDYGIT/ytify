@@ -17,7 +17,7 @@ from app.llm_service import (
 )
 from app.models import RetrievedSource, TranscriptChunk, TranscriptSegment, VideoMetadata
 from app.rag_store import LocalHashEmbeddingFunction, RAGStore
-from app.transcript_service import _select_best_transcript, chunk_transcript
+from app.transcript_service import _select_best_transcript, chunk_transcript, parse_manual_transcript
 from app.youtube_utils import (
     format_timestamp,
     parse_iso8601_duration,
@@ -263,10 +263,26 @@ def test_hydrate_demo_seed(tmp_path):
         seed_dir = Path(__file__).resolve().parent.parent / "demo_seed"
         store = RAGStore()
         hydrated = store.hydrate_demo_seed(seed_dir)
-        assert hydrated == 3
-        assert store.count_indexed_videos() == 3
+        assert hydrated == 5
+        assert store.count_indexed_videos() == 5
         # Idempotent on second startup
         assert store.hydrate_demo_seed(seed_dir) == 0
     finally:
         config.settings.chroma_dir = orig_chroma
         config.settings.notes_cache_dir = orig_notes
+
+
+def test_parse_manual_transcript_formats():
+    srt = "1\n00:00:10,000 --> 00:00:15,000\nHello world from SRT\n\n2\n00:01:05,000 --> 00:01:12,000\nSecond cue here"
+    segs_srt = parse_manual_transcript(srt)
+    assert len(segs_srt) == 2
+    assert segs_srt[1].start_seconds == 65.0
+
+    yt_copy = "0:00\nWelcome everyone\n1:30\nNow let us discuss scaling systems"
+    segs_yt = parse_manual_transcript(yt_copy)
+    assert len(segs_yt) == 2
+    assert segs_yt[1].start_seconds == 90.0
+
+    plain = "This is a plain pasted transcript without timestamps covering machine learning pipelines and vector retrieval."
+    segs_plain = parse_manual_transcript(plain)
+    assert len(segs_plain) >= 1

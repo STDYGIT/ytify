@@ -17,6 +17,7 @@ from app.models import (
     GeminiPoolStatus,
     HealthResponse,
     IndexedVideoSummary,
+    IndexManualTranscriptRequest,
     IndexVideoRequest,
     IndexVideoResponse,
     LanguageTrack,
@@ -28,7 +29,7 @@ from app.models import (
     VideoMetadata,
 )
 from app.rag_store import content_tokens, get_rag_store
-from app.transcript_service import chunk_transcript, fetch_transcript
+from app.transcript_service import chunk_transcript, fetch_transcript, parse_manual_transcript
 from app.youtube_utils import (
     format_timestamp,
     get_playlist_videos,
@@ -322,6 +323,62 @@ async def index_video(payload: IndexVideoRequest) -> IndexVideoResponse:
         language_name=chosen_track.name,
         is_generated=chosen_track.is_generated,
         available_languages=available_tracks,
+        chunk_count=len(chunks),
+        chunk_seconds=settings.chunk_seconds,
+        chunk_overlap_seconds=settings.chunk_overlap_seconds,
+        chunks=chunks,
+        study_notes=study_notes,
+        from_cache=False,
+        indexed_at=indexed_at,
+    )
+
+
+@app.post("/api/videos/index-manual", response_model=IndexVideoResponse)
+async def index_video_manual(payload: IndexManualTranscriptRequest) -> IndexVideoResponse:
+    """Index a user-pasted transcript, SRT, or VTT (useful when YouTube rate-limits cloud IPs)."""
+    input_type, video_id, _playlist_id = parse_youtube_input(payload.url_or_id)
+    if input_type != "video" or not video_id:
+        raise AppError(
+            "NOT_A_VIDEO",
+            "Please provide a single YouTube video URL or 11-character video ID.",
+            400,
+        )
+
+    store = get_rag_store()
+    video = await get_video_metadata(video_id)
+    segments = parse_manual_transcript(payload.transcript_text)
+    track = LanguageTrack(
+        code="manual",
+        name=payload.language_name.strip() or "Manual / Pasted",
+        is_generated=False,
+        is_translatable=False,
+    )
+    chunks = chunk_transcript(
+        video_id=video_id,
+        segments=segments,
+        window_seconds=settings.chunk_seconds,
+        overlap_seconds=settings.chunk_overlap_seconds,
+        language=track.code,
+        language_name=track.name,
+        is_generated=False,
+    )
+    store.index_chunks(video_id, chunks)
+    study_notes = await generate_study_notes(video, chunks)
+    indexed_at = store.save_video_record(
+        video=video,
+        language=track,
+        available_languages=[track],
+        chunks=chunks,
+        study_notes=study_notes,
+        chunk_seconds=settings.chunk_seconds,
+        chunk_overlap_seconds=settings.chunk_overlap_seconds,
+    )
+    return IndexVideoResponse(
+        video=video,
+        language=track.code,
+        language_name=track.name,
+        is_generated=False,
+        available_languages=[track],
         chunk_count=len(chunks),
         chunk_seconds=settings.chunk_seconds,
         chunk_overlap_seconds=settings.chunk_overlap_seconds,

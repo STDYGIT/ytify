@@ -93,6 +93,12 @@ class IndexVideoRequest(BaseModel):
     force_reindex: bool = False
 
 
+class IndexManualTranscriptRequest(BaseModel):
+    url_or_id: str = Field(..., min_length=1, description="YouTube URL or 11-character video ID")
+    transcript_text: str = Field(..., min_length=10, max_length=250000, description="Pasted transcript, SRT, or VTT")
+    language_name: str = "Manual / Pasted"
+
+
 class IndexedVideoSummary(BaseModel):
     video_id: str
     title: str
