@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { AlertTriangle, ExternalLink, Loader2 } from "lucide-react";
 
 interface YTPlayerInstance {
   loadVideoById: (videoId: string) => void;
@@ -17,19 +17,20 @@ declare global {
   interface Window {
     YT?: {
       Player: new (
-        elementId: string,
+        element: HTMLElement | string,
         config: {
+          host?: string;
           videoId: string;
+          width?: string | number;
+          height?: string | number;
           playerVars?: Record<string, string | number>;
           events?: {
             onReady?: (event: { target: YTPlayerInstance }) => void;
             onStateChange?: (event: { data: number; target: YTPlayerInstance }) => void;
+            onError?: (event: { data: number }) => void;
           };
         }
       ) => YTPlayerInstance;
-      PlayerState?: {
-        PLAYING: number;
-      };
     };
     onYouTubeIframeAPIReady?: () => void;
   }
@@ -59,6 +60,14 @@ function loadYouTubeIframeAPI(): Promise<void> {
   return ytApiPromise;
 }
 
+const EMBED_ERROR_MESSAGES: Record<number, string> = {
+  2: "Invalid YouTube video ID.",
+  5: "This video cannot be played in the embedded HTML5 player.",
+  100: "This video was removed or is private.",
+  101: "The video creator disabled embedded playback.",
+  150: "The video creator disabled embedded playback.",
+};
+
 export interface SeekRequest {
   seconds: number;
   nonce: number;
@@ -71,14 +80,14 @@ interface YouTubePlayerProps {
 }
 
 export function YouTubePlayer({ videoId, seekRequest, onTimeUpdate }: YouTubePlayerProps) {
-  const reactId = useId().replace(/:/g, "");
-  const elementId = `yt-player-${reactId}`;
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const playerRef = useRef<YTPlayerInstance | null>(null);
   const readyRef = useRef(false);
   const pendingSeekRef = useRef<number | null>(null);
   const loadedVideoRef = useRef<string | null>(null);
   const timeCallbackRef = useRef(onTimeUpdate);
   const [isReady, setIsReady] = useState(false);
+  const [embedError, setEmbedError] = useState<string | null>(null);
 
   useEffect(() => {
     timeCallbackRef.current = onTimeUpdate;
@@ -90,37 +99,57 @@ export function YouTubePlayer({ videoId, seekRequest, onTimeUpdate }: YouTubePla
 
     const initPlayer = async () => {
       await loadYouTubeIframeAPI();
-      if (cancelled || !window.YT?.Player) return;
+      if (cancelled || !window.YT?.Player || !containerRef.current) return;
 
-      if (playerRef.current) {
+      if (playerRef.current && readyRef.current) {
         if (loadedVideoRef.current !== videoId) {
           loadedVideoRef.current = videoId;
+          setEmbedError(null);
           playerRef.current.cueVideoById(videoId);
         }
         return;
       }
 
+      // Mount inside a fresh imperative node so React reconciliation never clashes with YT's iframe swap
+      containerRef.current.innerHTML = "";
+      const mountNode = document.createElement("div");
+      mountNode.className = "h-full w-full";
+      containerRef.current.appendChild(mountNode);
+
       loadedVideoRef.current = videoId;
-      playerRef.current = new window.YT.Player(elementId, {
+      const origin = typeof window !== "undefined" ? window.location.origin : "";
+
+      playerRef.current = new window.YT.Player(mountNode, {
+        host: "https://www.youtube-nocookie.com",
+        width: "100%",
+        height: "100%",
         videoId,
         playerVars: {
           enablejsapi: 1,
           rel: 0,
-          modestbranding: 1,
           playsinline: 1,
-          origin: typeof window !== "undefined" ? window.location.origin : "",
+          ...(origin ? { origin, widget_referrer: origin } : {}),
         },
         events: {
           onReady: (event) => {
             if (cancelled) return;
             readyRef.current = true;
             setIsReady(true);
+            setEmbedError(null);
             if (pendingSeekRef.current !== null) {
               const target = pendingSeekRef.current;
               pendingSeekRef.current = null;
               event.target.seekTo(target, true);
               event.target.playVideo();
             }
+          },
+          onError: (event) => {
+            if (cancelled) return;
+            setIsReady(true);
+            setEmbedError(
+              EMBED_ERROR_MESSAGES[event.data] ||
+                "Embedded playback is unavailable for this video."
+            );
           },
         },
       });
@@ -145,7 +174,7 @@ export function YouTubePlayer({ videoId, seekRequest, onTimeUpdate }: YouTubePla
       cancelled = true;
       if (pollTimer !== null) window.clearInterval(pollTimer);
     };
-  }, [elementId, videoId]);
+  }, [videoId]);
 
   useEffect(() => {
     return () => {
@@ -180,7 +209,7 @@ export function YouTubePlayer({ videoId, seekRequest, onTimeUpdate }: YouTubePla
 
   return (
     <div className="relative aspect-video w-full overflow-hidden bg-black">
-      {!isReady && (
+      {!isReady && !embedError && (
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-zinc-950/90">
           <div className="flex items-center gap-2 text-xs text-zinc-400">
             <Loader2 className="h-4 w-4 animate-spin text-violet-400" />
@@ -188,7 +217,24 @@ export function YouTubePlayer({ videoId, seekRequest, onTimeUpdate }: YouTubePla
           </div>
         </div>
       )}
-      <div id={elementId} className="h-full w-full" />
+
+      {embedError && (
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-zinc-950/95 p-4 text-center">
+          <AlertTriangle className="h-7 w-7 text-amber-400" />
+          <p className="max-w-sm text-xs sm:text-sm text-zinc-200">{embedError}</p>
+          <a
+            href={`https://www.youtube.com/watch?v=${videoId}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-violet-500"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+            Watch on YouTube
+          </a>
+        </div>
+      )}
+
+      <div ref={containerRef} className="h-full w-full" />
     </div>
   );
 }
