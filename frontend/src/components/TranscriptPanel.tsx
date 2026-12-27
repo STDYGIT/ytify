@@ -38,10 +38,10 @@ export function TranscriptPanel({
   }, [chunks, query]);
 
   return (
-    <div className="flex flex-col p-4 space-y-3">
+    <div className="flex flex-col p-3 sm:p-4 space-y-3">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative flex-1 min-w-[200px]">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="relative flex-1 min-w-0 sm:min-w-[200px]">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
           <input
             type="text"
@@ -63,13 +63,13 @@ export function TranscriptPanel({
         </div>
 
         {availableLanguages.length > 1 ? (
-          <label className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900/70 px-2.5 py-1.5 text-xs text-zinc-300">
+          <label className="inline-flex w-full sm:w-auto items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900/70 px-2.5 py-2 sm:py-1.5 text-xs text-zinc-300">
             <Languages className="h-3.5 w-3.5 text-violet-400 shrink-0" />
             <select
               value={language}
               disabled={isSwitchingLanguage}
               onChange={(e) => onChangeLanguage(e.target.value)}
-              className="bg-transparent text-xs text-zinc-200 focus:outline-none cursor-pointer disabled:opacity-50"
+              className="w-full sm:w-auto bg-transparent text-xs text-zinc-200 focus:outline-none cursor-pointer disabled:opacity-50"
             >
               {availableLanguages.map((track) => (
                 <option key={`${track.code}-${track.is_generated}`} value={track.code} className="bg-zinc-900">

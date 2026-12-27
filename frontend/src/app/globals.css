@@ -18,9 +18,11 @@
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
+html,
 body {
   background: var(--background);
   color: var(--foreground);
+  overflow-x: clip;
 }
 
 /* Crisp dark-mode scrollbars */

@@ -149,9 +149,9 @@ export function ChatPanel({
         : "Extractive";
 
   return (
-    <div className="flex h-full min-h-[540px] lg:min-h-0 flex-col overflow-hidden rounded-2xl border border-zinc-800/80 bg-[#111114]">
+    <div className="flex h-[68vh] min-h-[420px] sm:min-h-[540px] lg:h-full lg:min-h-0 flex-col overflow-hidden rounded-2xl border border-zinc-800/80 bg-[#111114]">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-zinc-800/80 px-4 py-3 shrink-0">
+      <div className="flex items-center justify-between border-b border-zinc-800/80 px-3 py-2.5 sm:px-4 sm:py-3 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-violet-500/30 bg-violet-500/15 text-violet-300">
             <Sparkles className="h-3.5 w-3.5" />
@@ -200,7 +200,7 @@ export function ChatPanel({
       {/* Messages area */}
       <div
         ref={messagesContainerRef}
-        className="flex-1 min-h-0 overflow-y-auto px-4 py-4 space-y-4"
+        className="flex-1 min-h-0 overflow-y-auto px-3 py-3 sm:px-4 sm:py-4 space-y-4"
       >
         {messages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center text-center py-6 px-2">
@@ -217,33 +217,33 @@ export function ChatPanel({
             </p>
 
             {/* Quick one-click action cards */}
-            <div className="mt-4 grid w-full max-w-md grid-cols-3 gap-2">
+            <div className="mt-4 grid w-full max-w-md grid-cols-3 gap-1.5 sm:gap-2">
               <button
                 type="button"
                 onClick={() => onSend("Create a step-by-step action and study plan based on this video.", "plan")}
-                className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-2.5 text-left transition hover:border-violet-500/50 hover:bg-violet-500/10 cursor-pointer"
+                className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-2 sm:p-2.5 text-left transition hover:border-violet-500/50 hover:bg-violet-500/10 cursor-pointer"
               >
                 <ClipboardCheck className="h-3.5 w-3.5 text-violet-400 mb-1" />
-                <p className="text-[11px] font-semibold text-zinc-100">Action Plan</p>
-                <p className="text-[10px] text-zinc-500">Step-by-step</p>
+                <p className="text-[11px] font-semibold text-zinc-100 leading-tight">Action Plan</p>
+                <p className="text-[10px] text-zinc-500 hidden sm:block">Step-by-step</p>
               </button>
               <button
                 type="button"
                 onClick={() => onSend("Give me an in-depth breakdown of the core ideas and nuances in this video.", "deep")}
-                className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-2.5 text-left transition hover:border-violet-500/50 hover:bg-violet-500/10 cursor-pointer"
+                className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-2 sm:p-2.5 text-left transition hover:border-violet-500/50 hover:bg-violet-500/10 cursor-pointer"
               >
                 <BrainCircuit className="h-3.5 w-3.5 text-cyan-400 mb-1" />
-                <p className="text-[11px] font-semibold text-zinc-100">Deep Dive</p>
-                <p className="text-[10px] text-zinc-500">Full insights</p>
+                <p className="text-[11px] font-semibold text-zinc-100 leading-tight">Deep Dive</p>
+                <p className="text-[10px] text-zinc-500 hidden sm:block">Full insights</p>
               </button>
               <button
                 type="button"
                 onClick={() => onSend("Quiz me with 4 practice questions from this video to test my understanding.", "quiz")}
-                className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-2.5 text-left transition hover:border-violet-500/50 hover:bg-violet-500/10 cursor-pointer"
+                className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-2 sm:p-2.5 text-left transition hover:border-violet-500/50 hover:bg-violet-500/10 cursor-pointer"
               >
                 <BookOpenCheck className="h-3.5 w-3.5 text-emerald-400 mb-1" />
-                <p className="text-[11px] font-semibold text-zinc-100">Quiz Me</p>
-                <p className="text-[10px] text-zinc-500">Active recall</p>
+                <p className="text-[11px] font-semibold text-zinc-100 leading-tight">Quiz Me</p>
+                <p className="text-[10px] text-zinc-500 hidden sm:block">Active recall</p>
               </button>
             </div>
 
@@ -278,12 +278,12 @@ export function ChatPanel({
               )}
 
               <div
-                className={`min-w-0 max-w-[88%] space-y-2 ${
+                className={`min-w-0 max-w-[92%] sm:max-w-[88%] space-y-2 ${
                   msg.role === "user" ? "items-end" : "items-start"
                 }`}
               >
                 <div
-                  className={`rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                  className={`rounded-2xl px-3 py-2 sm:px-3.5 sm:py-2.5 text-sm leading-relaxed break-words [overflow-wrap:anywhere] ${
                     msg.role === "user"
                       ? "bg-violet-600 text-white rounded-br-md"
                       : msg.isError

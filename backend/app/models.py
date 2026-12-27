@@ -78,7 +78,9 @@ class StudyChapter(BaseModel):
 
 class StudyNotes(BaseModel):
     summary: str
+    who_its_for: str = ""
     key_takeaways: list[StudyTakeaway] = Field(default_factory=list)
+    action_items: list[str] = Field(default_factory=list)
     chapters: list[StudyChapter] = Field(default_factory=list)
     key_concepts: list[str] = Field(default_factory=list)
     suggested_questions: list[str] = Field(default_factory=list)

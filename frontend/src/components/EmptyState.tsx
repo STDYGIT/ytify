@@ -44,13 +44,13 @@ export function EmptyState({
   const [value, setValue] = useState("");
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-4 py-12">
-      <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1 text-xs font-medium text-violet-300">
-        <Sparkles className="h-3.5 w-3.5" />
+    <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-3.5 py-8 sm:px-4 sm:py-12">
+      <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1 text-[11px] sm:text-xs font-medium text-violet-300">
+        <Sparkles className="h-3.5 w-3.5 shrink-0" />
         YouTube RAG Study &amp; Podcast Assistant
       </div>
 
-      <h1 className="text-center text-3xl font-bold tracking-tight text-zinc-50 sm:text-5xl">
+      <h1 className="text-center text-2xl font-bold tracking-tight text-zinc-50 sm:text-5xl leading-tight">
         Turn any YouTube video into an{" "}
         <span className="bg-gradient-to-r from-violet-400 via-indigo-400 to-cyan-400 bg-clip-text text-transparent">
           interactive study desk

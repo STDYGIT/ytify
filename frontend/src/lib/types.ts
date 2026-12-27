@@ -71,7 +71,9 @@ export interface StudyChapter {
 
 export interface StudyNotes {
   summary: string;
+  who_its_for?: string;
   key_takeaways: StudyTakeaway[];
+  action_items?: string[];
   chapters: StudyChapter[];
   key_concepts: string[];
   suggested_questions: string[];

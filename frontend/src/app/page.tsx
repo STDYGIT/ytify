@@ -7,6 +7,7 @@ import {
   ExternalLink,
   FileText,
   Languages,
+  MessageSquareText,
   RefreshCw,
 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
@@ -31,6 +32,7 @@ import { TranscriptPanel } from "@/components/TranscriptPanel";
 import { ChatPanel } from "@/components/ChatPanel";
 
 type LeftTab = "notes" | "transcript";
+type MobilePane = "notes" | "transcript" | "chat";
 
 export default function HomePage() {
   const [query, setQuery] = useState("");
@@ -47,6 +49,7 @@ export default function HomePage() {
   const [showResultsDrawer, setShowResultsDrawer] = useState(false);
 
   const [leftTab, setLeftTab] = useState<LeftTab>("notes");
+  const [mobilePane, setMobilePane] = useState<MobilePane>("notes");
   const [seekRequest, setSeekRequest] = useState<SeekRequest | null>(null);
   const [currentTime, setCurrentTime] = useState(0);
 
@@ -227,6 +230,8 @@ export default function HomePage() {
       const vid = activeVideo.video.video_id;
       const activeMode = modeOverride || studyMode;
       if (modeOverride) setStudyMode(modeOverride);
+      // On phone viewports, switch to the AI Chat tab when asking a question from Study Notes
+      setMobilePane("chat");
       setLastQuestion(question);
 
       const userMsg: ChatMessage = {
@@ -334,9 +339,9 @@ export default function HomePage() {
           isBusy={isIndexing || isSearching}
         />
       ) : (
-        <main className="mx-auto grid w-full max-w-[1600px] flex-1 grid-cols-1 gap-4 p-4 lg:grid-cols-12 lg:items-start">
-          {/* LEFT PANEL: Video Player + Natural-Scrolling Study Notes & Transcript */}
-          <section className="flex flex-col gap-4 lg:col-span-7 min-w-0">
+        <main className="mx-auto grid w-full max-w-[1600px] flex-1 grid-cols-1 gap-3 p-2.5 sm:gap-4 sm:p-4 lg:grid-cols-12 lg:items-start">
+          {/* LEFT PANEL: Video Player + Mobile Tab Switcher + Study Notes & Transcript */}
+          <section className="flex flex-col gap-3 sm:gap-4 lg:col-span-7 min-w-0">
             {/* Player Card */}
             <div className="overflow-hidden rounded-2xl border border-zinc-800/80 bg-[#111114] shadow-xl">
               <YouTubePlayer
@@ -344,22 +349,22 @@ export default function HomePage() {
                 seekRequest={seekRequest}
                 onTimeUpdate={setCurrentTime}
               />
-              <div className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
+              <div className="flex flex-wrap items-start justify-between gap-2.5 px-3 py-3 sm:px-4">
                 <div className="min-w-0 flex-1">
-                  <h1 className="text-sm sm:text-base font-semibold leading-snug text-zinc-100">
+                  <h1 className="text-sm sm:text-base font-semibold leading-snug text-zinc-100 break-words">
                     {activeVideo.video.title}
                   </h1>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-zinc-400">
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-zinc-400">
                     <span className="font-medium text-zinc-300">
                       {activeVideo.video.channel_title}
                     </span>
                     <span className="inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-zinc-900 px-1.5 py-0.5 text-[10px] text-zinc-300">
-                      <Languages className="h-3 w-3 text-violet-400" />
+                      <Languages className="h-3 w-3 text-violet-400 shrink-0" />
                       {activeVideo.language_name}
                       {activeVideo.is_generated ? " (auto)" : ""}
                     </span>
                     <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-300">
-                      <Database className="h-3 w-3" />
+                      <Database className="h-3 w-3 shrink-0" />
                       {activeVideo.chunk_count} chunks ({activeVideo.chunk_seconds}s)
                     </span>
                     {activeVideo.from_cache && (
@@ -396,9 +401,64 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Study Notes & Transcript Tabs */}
-            <div className="rounded-2xl border border-zinc-800/80 bg-[#111114]">
-              <div className="flex items-center gap-1 border-b border-zinc-800/80 px-3 pt-1">
+            {/* Mobile-only pane switcher (Notes | Transcript | AI Chat) */}
+            <div className="grid grid-cols-3 gap-1 rounded-xl border border-zinc-800/80 bg-[#111114] p-1 lg:hidden">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobilePane("notes");
+                  setLeftTab("notes");
+                }}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium transition cursor-pointer ${
+                  mobilePane === "notes"
+                    ? "bg-violet-600 text-white"
+                    : "text-zinc-400 hover:text-zinc-100"
+                }`}
+              >
+                <BookOpen className="h-3.5 w-3.5 shrink-0" />
+                <span>Notes</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobilePane("transcript");
+                  setLeftTab("transcript");
+                }}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium transition cursor-pointer ${
+                  mobilePane === "transcript"
+                    ? "bg-violet-600 text-white"
+                    : "text-zinc-400 hover:text-zinc-100"
+                }`}
+              >
+                <FileText className="h-3.5 w-3.5 shrink-0" />
+                <span>Transcript</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobilePane("chat")}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium transition cursor-pointer ${
+                  mobilePane === "chat"
+                    ? "bg-violet-600 text-white"
+                    : "text-zinc-400 hover:text-zinc-100"
+                }`}
+              >
+                <MessageSquareText className="h-3.5 w-3.5 shrink-0" />
+                <span>AI Chat</span>
+                {currentMessages.length > 0 && (
+                  <span className="rounded-full bg-black/25 px-1.5 font-mono text-[10px]">
+                    {currentMessages.length}
+                  </span>
+                )}
+              </button>
+            </div>
+
+            {/* Study Notes & Transcript Tabs (always visible on lg+, toggled on mobile) */}
+            <div
+              className={`rounded-2xl border border-zinc-800/80 bg-[#111114] ${
+                mobilePane === "chat" ? "hidden lg:block" : "block"
+              }`}
+            >
+              <div className="hidden lg:flex items-center gap-1 border-b border-zinc-800/80 px-3 pt-1">
                 <button
                   type="button"
                   onClick={() => setLeftTab("notes")}
@@ -453,8 +513,12 @@ export default function HomePage() {
             </div>
           </section>
 
-          {/* RIGHT PANEL: Sticky Interactive AI Chat */}
-          <aside className="lg:col-span-5 lg:sticky lg:top-[72px] lg:h-[calc(100vh-88px)] min-w-0">
+          {/* RIGHT PANEL: Sticky Interactive AI Chat (always visible on lg+, tab-toggled on mobile) */}
+          <aside
+            className={`lg:col-span-5 lg:sticky lg:top-[72px] lg:h-[calc(100vh-88px)] min-w-0 ${
+              mobilePane === "chat" ? "block" : "hidden lg:block"
+            }`}
+          >
             <ChatPanel
               videoTitle={activeVideo.video.title}
               messages={currentMessages}

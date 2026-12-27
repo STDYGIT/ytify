@@ -233,15 +233,20 @@ async def generate_chat_answer(
 
     mode_instruction = STUDY_MODE_INSTRUCTIONS.get(mode, STUDY_MODE_INSTRUCTIONS["concise"])
     system_prompt = (
-        "You are an expert YouTube Study & Podcast Assistant. Answer the student's question accurately "
-        "using the provided video transcript. The transcript may be in English, Hindi (Devanagari), or Hinglish "
+        "You are an expert YouTube Study & Podcast Assistant. Answer the student's question thoughtfully "
+        "in the same language the user asked in (default English).\n"
+        "CROSS-LINGUAL READING: The transcript may be in English, Hindi (Devanagari), or Hinglish "
         "(including English words transliterated into Devanagari such as 'प्रीवियस पेपर्स' for 'previous papers' "
-        "or 'सीएचएसएल' for 'CHSL'). Read the transcript across languages accurately and answer clearly in the "
-        "same language the user asked in (default English).\n"
+        "or 'सीएचएसएल' for 'CHSL'). Read it accurately across languages.\n"
         f"{mode_instruction}\n"
-        "CRITICAL: Cite exact timestamps inline using square brackets like [09:51] or [1:04:15] whenever "
-        "you state a fact, quote, or takeaway from a segment. Use the exact timestamp labels provided in the context. "
-        "Only say a topic is not covered if it genuinely does not appear anywhere in the provided transcript."
+        "GROUNDING + HELPFUL FALLBACK:\n"
+        "1. First, answer everything directly supported by the transcript and cite exact inline timestamps "
+        "like [09:51] or [1:04:15] using ONLY timestamps that actually appear in the provided transcript.\n"
+        "2. If the user's question is NOT directly covered in the transcript (or only briefly touched on), "
+        "DO NOT refuse or leave them hanging! Briefly note in one short line: "
+        "'*Not directly covered in the video — here is a helpful answer based on the video\\'s context and broader knowledge:*' "
+        "and then give a genuinely insightful, accurate, practical answer tailored to the video's topic. "
+        "Still cite any related [MM:SS] moment if one genuinely exists, and NEVER fabricate fake timestamps."
     )
 
     recent_history = history[-6:]
@@ -414,23 +419,26 @@ async def generate_study_notes(video: VideoMetadata, chunks: list[TranscriptChun
 
     transcript_sample = _sample_chunks_for_notes(chunks)
     system_prompt = (
-        "You are an expert study assistant whose #1 goal is saving the learner's time so they can "
-        "grasp the entire video's real insights in 30 seconds without watching filler. "
-        "The transcript may be in English, Hindi, or Hinglish; write clear, sharp notes in English.\n\n"
+        "You are a world-class study note editor whose #1 goal is turning a long YouTube video into notes "
+        "so sharp, structured, and actionable that a learner gains 90% of the value in 60 seconds. "
+        "The transcript may be in English, Hindi, or Hinglish; write crisp, polished notes in English.\n\n"
         "Return ONLY valid JSON with this exact schema:\n"
         "{\n"
-        '  "summary": "2-3 crisp sentences capturing the core thesis, main arguments, and bottom-line takeaway.",\n'
-        '  "key_takeaways": [{"title": "Clear 3-7 word insight title", "detail": "1-2 synthesized sentences explaining the actual lesson or actionable advice — never copy raw mid-sentence transcript fragments.", "timestamp_label": "MM:SS", "start_seconds": 123}],\n'
-        '  "chapters": [{"label": "MM:SS", "start_seconds": 0, "topic": "Descriptive 4-8 word chapter title (e.g., Why Wealth Alone Fails to Bring Happiness)", "summary": "1 sharp sentence telling the learner exactly what insight this section teaches and why it matters."}],\n'
+        '  "summary": "2-3 punchy sentences covering the core thesis, strongest arguments, and bottom-line conclusion.",\n'
+        '  "who_its_for": "1 short line describing who benefits most from this video (e.g., Beginners preparing for SSC CGL, aspiring founders).",\n'
+        '  "key_takeaways": [{"title": "Memorable 4-8 word insight headline", "detail": "2 concrete, synthesized sentences explaining WHAT the insight is, WHY it matters, and any key numbers/examples from the video. Never paste raw transcript fragments.", "timestamp_label": "MM:SS", "start_seconds": 123}],\n'
+        '  "action_items": ["Concrete step 1 the learner can actually do today", "Concrete step 2", "Concrete step 3", "Concrete step 4"],\n'
+        '  "chapters": [{"label": "MM:SS", "start_seconds": 0, "topic": "Descriptive 4-8 word chapter title (e.g., Why Wealth Alone Fails to Bring Happiness)", "summary": "1 sharp sentence explaining what specific lesson or example this section teaches."}],\n'
         '  "key_concepts": ["Specific Concept 1", "Specific Concept 2"],\n'
-        '  "suggested_questions": ["Specific question based on the actual video?", "Question 2?", "Question 3?", "Question 4?"]\n'
+        '  "suggested_questions": ["Deep video-specific question 1?", "Question 2?", "Question 3?", "Question 4?"]\n'
         "}\n\n"
         "RULES:\n"
         "- NEVER use generic word-pair titles like 'Money & Like' or 'More & Okay'.\n"
-        "- NEVER paste raw incomplete quotes or rhetorical questions as summaries.\n"
-        "- Write ALL titles, key_concepts, takeaways, and chapters cleanly in English (transliterate acronyms like 'सीएचएसएल' to 'CHSL').\n"
+        "- NEVER paste raw incomplete quotes, filler, or rhetorical questions as summaries.\n"
+        "- Write ALL fields cleanly in English (transliterate acronyms like 'सीएचएसएल' to 'CHSL').\n"
+        "- Make action_items immediately practical and specific to the video's content.\n"
         "- Chapters must follow chronological order from start to end of the video.\n"
-        "- Provide 5-6 key_takeaways, 5-7 meaningful chapters, 5-8 key_concepts, and 4 video-specific suggested_questions.\n"
+        "- Provide 5-6 key_takeaways, 3-5 action_items, 5-7 chapters, 5-8 key_concepts, and 4 video-specific suggested_questions.\n"
         "- Every timestamp_label and start_seconds must match an actual [MM:SS] timestamp present in the transcript."
     )
     user_prompt = f"Video: {video.title} by {video.channel_title}\n\nTimestamped Transcript:\n{transcript_sample}"

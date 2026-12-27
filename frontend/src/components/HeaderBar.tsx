@@ -46,37 +46,39 @@ export function HeaderBar({
   const [showStatus, setShowStatus] = useState(false);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-[#09090b]/85 backdrop-blur-xl">
-      <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-3 px-4">
+    <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-[#09090b]/90 backdrop-blur-xl">
+      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-2.5 gap-y-2 px-3 py-2 sm:h-14 sm:flex-nowrap sm:gap-3 sm:px-4 sm:py-0">
         {/* Brand */}
         <button
           type="button"
           onClick={onResetHome}
-          className="flex items-center gap-2 shrink-0 cursor-pointer group"
+          className="order-1 flex items-center gap-2 shrink-0 cursor-pointer group"
         >
           <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 text-white shadow-lg shadow-violet-900/30">
             <Sparkles className="h-4 w-4" />
           </div>
-          <span className="hidden sm:block text-sm font-semibold tracking-tight text-zinc-100 group-hover:text-white">
+          <span className="text-sm font-semibold tracking-tight text-zinc-100 group-hover:text-white">
             YTify
           </span>
         </button>
 
-        {/* Search / URL input with live YouTube autocomplete suggestions */}
-        <SearchAutocompleteInput
-          value={query}
-          onChange={onQueryChange}
-          onSubmit={onSubmitQuery}
-          onSelectVideo={onSelectHistory}
-          history={history}
-          isBusy={isBusy}
-          variant="header"
-          enableHotkey
-          placeholder="Paste YouTube video / playlist URL or search videos... (⌘K)"
-        />
+        {/* Search / URL input — full-width second row on mobile, inline center on sm+ */}
+        <div className="order-3 w-full sm:order-2 sm:flex-1 sm:max-w-2xl sm:min-w-0">
+          <SearchAutocompleteInput
+            value={query}
+            onChange={onQueryChange}
+            onSubmit={onSubmitQuery}
+            onSelectVideo={onSelectHistory}
+            history={history}
+            isBusy={isBusy}
+            variant="header"
+            enableHotkey
+            placeholder="Paste YouTube URL or search videos..."
+          />
+        </div>
 
         {/* Right actions */}
-        <div className="ml-auto flex items-center gap-1.5 shrink-0">
+        <div className="order-2 ml-auto flex items-center gap-1.5 shrink-0 sm:order-3">
           {hasPlaylist && (
             <button
               type="button"
@@ -111,7 +113,7 @@ export function HeaderBar({
             {showHistory && (
               <>
                 <div className="fixed inset-0 z-10" onClick={() => setShowHistory(false)} />
-                <div className="absolute right-0 top-10 z-20 w-80 overflow-hidden rounded-xl border border-zinc-800 bg-[#141418] shadow-2xl">
+                <div className="absolute right-0 top-10 z-20 w-[calc(100vw-1.5rem)] max-w-80 overflow-hidden rounded-xl border border-zinc-800 bg-[#141418] shadow-2xl">
                   <div className="border-b border-zinc-800 px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
                     Indexed in ChromaDB ({history.length})
                   </div>
@@ -186,7 +188,7 @@ export function HeaderBar({
             {showStatus && (
               <>
                 <div className="fixed inset-0 z-10" onClick={() => setShowStatus(false)} />
-                <div className="absolute right-0 top-10 z-20 w-72 rounded-xl border border-zinc-800 bg-[#141418] p-3.5 shadow-2xl space-y-3">
+                <div className="absolute right-0 top-10 z-20 w-[calc(100vw-1.5rem)] max-w-72 rounded-xl border border-zinc-800 bg-[#141418] p-3.5 shadow-2xl space-y-3">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
                     Backend Status
                   </p>

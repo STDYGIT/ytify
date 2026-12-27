@@ -20,9 +20,9 @@ export function SearchResultsDrawer({
   const isPlaylist = results.input_type === "playlist";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 px-4 pt-16 pb-8 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/75 p-2 pt-4 pb-4 sm:px-4 sm:pt-16 sm:pb-8 backdrop-blur-sm">
       <div className="flex max-h-full w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-[#111114] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-zinc-800 px-5 py-3.5">
+        <div className="flex items-center justify-between border-b border-zinc-800 px-3.5 py-3 sm:px-5 sm:py-3.5">
           <div className="flex items-center gap-2.5 min-w-0">
             {isPlaylist ? (
               <ListVideo className="h-4 w-4 text-violet-400 shrink-0" />
